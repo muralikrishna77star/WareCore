@@ -7,6 +7,8 @@ import { ReferenceLink } from '@/components/ReferenceLink'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { useTableSort } from '@/lib/useTableSort'
 import { SortableTh } from '@/components/table/SortableTh'
+import { AuditCells } from '@/components/AuditCells'
+import { auditTexts, auditSortValues, auditExportColumns, type AuditDisplay } from '@/lib/audit'
 
 export interface DispatchItemRow {
   quantity: number | string
@@ -25,6 +27,7 @@ export interface DispatchOrderRow {
   companies?: { code?: string | null } | null
   customers?: { name?: string | null } | null
   dispatch_items?: DispatchItemRow[]
+  audit?: AuditDisplay
 }
 
 type Column = {
@@ -51,6 +54,10 @@ const columns: Column[] = [
   { key: 'type', label: 'Type', filterValue: (o) => (o.is_vendor_direct ? 'From Vendor' : 'Warehouse'), sortValue: (o) => (o.is_vendor_direct ? 1 : 0) },
   { key: 'status', label: 'Status', filterValue: (o) => (o.status === 'cancelled' ? 'Cancelled' : o.status === 'draft' ? 'Draft' : 'Active'), sortValue: (o) => o.status },
   { key: 'notes', label: 'Notes', filterValue: (o) => o.notes || '', sortValue: (o) => o.notes || '' },
+  { key: 'created_on', label: 'Created', filterValue: (o) => auditTexts(o.audit)[0], sortValue: (o) => auditSortValues.created_on(o.audit) },
+  { key: 'created_by', label: 'Created By', filterValue: (o) => auditTexts(o.audit)[1], sortValue: (o) => auditSortValues.created_by(o.audit) },
+  { key: 'modified_on', label: 'Modified', filterValue: (o) => auditTexts(o.audit)[2], sortValue: (o) => auditSortValues.modified_on(o.audit) },
+  { key: 'modified_by', label: 'Modified By', filterValue: (o) => auditTexts(o.audit)[3], sortValue: (o) => auditSortValues.modified_by(o.audit) },
   { key: 'actions', label: 'Actions', searchable: false },
 ]
 
@@ -100,6 +107,7 @@ export default function DispatchTable({
       'Type': o.is_vendor_direct ? 'From Vendor' : 'Warehouse',
       'Status': o.status === 'cancelled' ? 'Cancelled' : o.status === 'draft' ? 'Draft' : 'Active',
       'Notes': o.notes || '',
+      ...auditExportColumns(o.audit),
     }
   })
 
@@ -202,6 +210,7 @@ export default function DispatchTable({
                 )}
               </td>
               <td className="px-6 py-3 text-gray-600 max-w-xs truncate" title={o.notes || ''}>{o.notes || '—'}</td>
+              <AuditCells audit={o.audit} />
               <td className="px-6 py-3 flex gap-2">
                 <ReferenceLink type="dispatch" id={o.id}>
                   View

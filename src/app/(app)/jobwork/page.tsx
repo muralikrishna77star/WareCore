@@ -8,6 +8,7 @@ import { defaultCreatedRange, resolveListingRange, yearOptionsFrom } from '@/lib
 import JobWorkTable, { type JobWorkOrderRow } from './JobWorkTable'
 import { ListingSummary, LISTING_ROW_LIMIT } from '@/components/ListingSummary'
 import { VendorLink } from '@/components/ReportLinks'
+import { withAudit } from '@/lib/auditServer'
 
 export default async function JobWorkPage({
   searchParams,
@@ -39,7 +40,7 @@ export default async function JobWorkPage({
     hasuraQuery(ACTIVE_SUPPLIERS_QUERY),
     hasuraQuery(ACTIVE_ITEM_MASTER_QUERY),
   ])
-  const orders: JobWorkOrderRow[] = ordersResult.job_work_orders ?? []
+  const orders: JobWorkOrderRow[] = await withAudit('job_work', ordersResult.job_work_orders ?? [])
   const vendors: { id: string; name: string }[] = vendorsResult.suppliers ?? []
   const itemOptions: { id: string; item_code: string; item_name: string }[] = itemsResult.item_master ?? []
 

@@ -7,6 +7,8 @@ import { ReferenceLink } from '@/components/ReferenceLink'
 import { useDashboardData } from './useDashboardData'
 import { DashboardAsyncSection } from './DashboardAsyncSection'
 import { formatDate } from '@/lib/dates'
+import { AuditCells } from '@/components/AuditCells'
+import { AUDIT_LABELS } from '@/lib/audit'
 
 const ENTRY_TYPE_LABELS: Record<string, string> = {
   PURCHASE_IN: 'Purchase In',
@@ -127,6 +129,9 @@ export function ClassicDashboard() {
                   <th className="px-3 py-1.5 font-medium">Material</th>
                   <th className="px-3 py-1.5 text-right font-medium">Qty</th>
                   <th className="px-3 py-1.5 font-medium">Ref</th>
+                  {AUDIT_LABELS.map((label) => (
+                    <th key={label} className="px-3 py-1.5 font-medium">{label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -152,6 +157,7 @@ export function ClassicDashboard() {
                         entry.reference_number || '-'
                       )}
                     </td>
+                    <AuditCells audit={entry.audit} className="px-3 py-1.5" />
                   </tr>
                 ))}
               </tbody>

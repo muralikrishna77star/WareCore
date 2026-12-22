@@ -22,6 +22,10 @@ import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { ItemLedgerLink, JobWorkLink, VendorLink } from '@/components/ReportLinks'
 import { todayInIndia } from '@/lib/dates'
 import DateInput from '@/components/DateInput'
+import { AuditCells } from '@/components/AuditCells'
+import { loadAuditByRef } from '@/lib/auditServer'
+import { auditExportColumns, auditSortValues } from '@/lib/audit'
+import { isReferenceType } from '@/lib/reference'
 
 const entryTypeOptions = [
   'PURCHASE_IN',
@@ -333,14 +337,19 @@ export default async function MovementsPage({
     movements.filter((m) => m.reference_type === 'job_work' && m.reference_id).map((m) => m.reference_id)
   ))
 
-  const [purchaseBillsResult, jobWorkOrdersResult] = await Promise.all([
+  const [purchaseBillsResult, jobWorkOrdersResult, auditByRef] = await Promise.all([
     purchaseBillIds.length > 0
       ? hasuraQuery(PURCHASE_BILLS_BY_IDS_QUERY, { ids: purchaseBillIds })
       : Promise.resolve({ purchase_bills: [] }),
     jobWorkOrderIds.length > 0
       ? hasuraQuery(JOB_WORK_ORDERS_BY_IDS_QUERY, { ids: jobWorkOrderIds })
       : Promise.resolve({ job_work_orders: [] }),
+    // Created / Modified of the record behind each movement (bill, sale, job work …).
+    loadAuditByRef(
+      movements.flatMap((m) => (isReferenceType(m.reference_type) && m.reference_id ? [{ type: m.reference_type, id: m.reference_id }] : []))
+    ),
   ])
+  const auditFor = (row: StockLedgerRow) => (row.reference_type && row.reference_id ? auditByRef.get(`${row.reference_type}|${row.reference_id}`) : undefined)
 
   const vendorByBillId = new Map<string, string>()
   for (const b of purchaseBillsResult.purchase_bills ?? []) {
@@ -380,6 +389,10 @@ export default async function MovementsPage({
     job_work_status: (m) => jobWorkStatusFor(m) || '',
     reference: (m) => m.reference_number || '',
     notes: (m) => m.notes || '',
+    created_on: (m) => auditSortValues.created_on(auditFor(m)) ?? '',
+    created_by: (m) => auditSortValues.created_by(auditFor(m)) ?? '',
+    modified_on: (m) => auditSortValues.modified_on(auditFor(m)) ?? '',
+    modified_by: (m) => auditSortValues.modified_by(auditFor(m)) ?? '',
   }
 
   const activeSort = params.sort && sortGetters[params.sort] ? params.sort : null
@@ -426,6 +439,7 @@ export default async function MovementsPage({
     'Job Work Status': jobWorkStatusFor(m) ? jobWorkStatusLabel(jobWorkStatusFor(m)!) : '',
     'Reference': m.reference_number || '',
     'Notes': m.notes || '',
+    ...auditExportColumns(auditFor(m)),
   }))
 
   return (
@@ -586,6 +600,10 @@ export default async function MovementsPage({
                   <SortableTh column="job_work_status" label="Job Work Status" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
                   <SortableTh column="reference" label="Reference" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
                   <SortableTh column="notes" label="Notes" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
+                  <SortableTh column="created_on" label="Created" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
+                  <SortableTh column="created_by" label="Created By" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
+                  <SortableTh column="modified_on" label="Modified" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
+                  <SortableTh column="modified_by" label="Modified By" activeSort={activeSort} activeDir={activeDir} sortHref={sortHref} />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -635,6 +653,7 @@ export default async function MovementsPage({
                         ) : (m.reference_number || '—')}
                       </td>
                       <td className="px-4 py-2.5 text-gray-500 text-xs">{m.notes || '—'}</td>
+                      <AuditCells audit={auditFor(m)} className="px-4 py-2.5" />
                     </tr>
                   )
                 })}

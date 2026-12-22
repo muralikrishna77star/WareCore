@@ -13,6 +13,8 @@ import { MonthYearFilter } from '@/components/MonthYearFilter'
 import { useTableSort } from '@/lib/useTableSort'
 import { SortableTh } from '@/components/table/SortableTh'
 import DateInput from '@/components/DateInput'
+import { AuditCells } from '@/components/AuditCells'
+import { auditTexts, auditSortValues, auditExportColumns, type AuditDisplay } from '@/lib/audit'
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -42,6 +44,7 @@ export type JobWorkOrderRow = {
   companies: { name: string; code: string } | null
   suppliers: { name: string } | null
   job_work_items: JobWorkOrderItem[]
+  audit?: AuditDisplay
 }
 
 type Column = {
@@ -74,6 +77,10 @@ const columns: Column[] = [
   },
   { key: 'status', label: 'Status', filterValue: (o) => `${getJobWorkOrderStatusLabel(o.status, o.completion_via)} ${getJobWorkCompletionLabel(o.completion_via)}`, sortValue: (o) => o.status },
   { key: 'notes', label: 'Notes', filterValue: (o) => o.notes || '', sortValue: (o) => o.notes || '' },
+  { key: 'created_on', label: 'Created', filterValue: (o) => auditTexts(o.audit)[0], sortValue: (o) => auditSortValues.created_on(o.audit) },
+  { key: 'created_by', label: 'Created By', filterValue: (o) => auditTexts(o.audit)[1], sortValue: (o) => auditSortValues.created_by(o.audit) },
+  { key: 'modified_on', label: 'Modified', filterValue: (o) => auditTexts(o.audit)[2], sortValue: (o) => auditSortValues.modified_on(o.audit) },
+  { key: 'modified_by', label: 'Modified By', filterValue: (o) => auditTexts(o.audit)[3], sortValue: (o) => auditSortValues.modified_by(o.audit) },
 ]
 
 type PartyOption = { id: string; name: string }
@@ -197,6 +204,7 @@ export default function JobWorkTable({
       'Status': getJobWorkOrderStatusLabel(o.status, o.completion_via),
       'Completed Via': getJobWorkCompletionLabel(o.completion_via),
       'Notes': o.notes || '',
+      ...auditExportColumns(o.audit),
     }
   })
 
@@ -315,6 +323,42 @@ export default function JobWorkTable({
             />
           </th>
           <th className="px-6 py-2 align-top">
+            <input
+              type="text"
+              value={filters.created_on ?? ''}
+              onChange={(e) => setFilters((f) => ({ ...f, created_on: e.target.value }))}
+              placeholder="Search..."
+              className="w-full rounded border border-gray-200 px-2 py-1 text-xs font-normal normal-case text-gray-700 focus:border-blue-400 focus:outline-none"
+            />
+          </th>
+          <th className="px-6 py-2 align-top">
+            <input
+              type="text"
+              value={filters.created_by ?? ''}
+              onChange={(e) => setFilters((f) => ({ ...f, created_by: e.target.value }))}
+              placeholder="Search..."
+              className="w-full rounded border border-gray-200 px-2 py-1 text-xs font-normal normal-case text-gray-700 focus:border-blue-400 focus:outline-none"
+            />
+          </th>
+          <th className="px-6 py-2 align-top">
+            <input
+              type="text"
+              value={filters.modified_on ?? ''}
+              onChange={(e) => setFilters((f) => ({ ...f, modified_on: e.target.value }))}
+              placeholder="Search..."
+              className="w-full rounded border border-gray-200 px-2 py-1 text-xs font-normal normal-case text-gray-700 focus:border-blue-400 focus:outline-none"
+            />
+          </th>
+          <th className="px-6 py-2 align-top">
+            <input
+              type="text"
+              value={filters.modified_by ?? ''}
+              onChange={(e) => setFilters((f) => ({ ...f, modified_by: e.target.value }))}
+              placeholder="Search..."
+              className="w-full rounded border border-gray-200 px-2 py-1 text-xs font-normal normal-case text-gray-700 focus:border-blue-400 focus:outline-none"
+            />
+          </th>
+          <th className="px-6 py-2 align-top">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -398,6 +442,7 @@ export default function JobWorkTable({
                 )}
               </td>
               <td className="px-6 py-3 text-gray-600 max-w-xs truncate" title={o.notes || ''}>{o.notes || '—'}</td>
+              <AuditCells audit={o.audit} />
               <td className="px-6 py-3 space-x-3 whitespace-nowrap">
                 <ReferenceLink type="job_work" id={o.id}>
                   View

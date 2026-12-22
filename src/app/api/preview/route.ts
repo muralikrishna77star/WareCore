@@ -14,6 +14,8 @@ import {
 } from '@/lib/hasura/queries'
 import { isReferenceType, REFERENCE_ROUTE, REFERENCE_LABEL } from '@/lib/reference'
 import { formatDate } from '@/lib/dates'
+import { auditOf } from '@/lib/auditServer'
+import { auditTexts, AUDIT_LABELS } from '@/lib/audit'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -85,6 +87,7 @@ async function loadPurchaseBill(id: string) {
     items,
     totalQuantity: fmtQ(bill.total_quantity),
     totalAmount: fmtAmt(bill.total_amount),
+    auditRaw: bill,
   }
 }
 
@@ -118,6 +121,7 @@ async function loadDispatch(id: string) {
     items,
     totalQuantity: fmtQ(totalQuantity),
     totalAmount: fmtAmt(totalAmount),
+    auditRaw: order,
   }
 }
 
@@ -149,6 +153,7 @@ async function loadSaleReturn(id: string) {
     items,
     totalQuantity: fmtQ(totalQuantity),
     totalAmount: fmtAmt(totalAmount),
+    auditRaw: ret,
   }
 }
 
@@ -178,6 +183,7 @@ async function loadJobWork(id: string) {
     fields,
     items,
     totalQuantity: fmtQ(totalSent),
+    auditRaw: order,
   }
 }
 
@@ -205,6 +211,7 @@ async function loadTransfer(id: string) {
     fields,
     items,
     totalQuantity: fmtQ(totalQuantity),
+    auditRaw: transfer,
   }
 }
 
@@ -231,8 +238,13 @@ export async function GET(request: NextRequest) {
     const data = await loader(id)
     if (!data) return NextResponse.json({ error: `${REFERENCE_LABEL[type]} not found` }, { status: 404 })
 
+    const { auditRaw, fields, ...rest } = data
+    const auditValues = auditTexts(await auditOf(type, auditRaw))
+    const auditFields: Field[] = AUDIT_LABELS.map((label, i) => ({ label, value: auditValues[i] }))
+
     return NextResponse.json({
-      ...data,
+      ...rest,
+      fields: [...fields, ...auditFields],
       type,
       fullUrl: `${REFERENCE_ROUTE[type]}/${id}`,
     })

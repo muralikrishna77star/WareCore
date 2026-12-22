@@ -9,6 +9,8 @@ import { DashboardStatCard } from '@/components/DashboardStatCard'
 import { useDashboardData } from './useDashboardData'
 import { DashboardAsyncSection } from './DashboardAsyncSection'
 import { formatDate } from '@/lib/dates'
+import { AuditCells } from '@/components/AuditCells'
+import { AUDIT_LABELS } from '@/lib/audit'
 
 const ENTRY_TYPE_COLORS: Record<string, string> = {
   PURCHASE_IN: 'bg-green-100 text-green-800',
@@ -189,6 +191,9 @@ export function ModernDashboard() {
                   <th className="px-6 py-3 text-xs font-medium uppercase text-gray-500">Material</th>
                   <th className="px-6 py-3 text-xs font-medium uppercase text-gray-500">Qty</th>
                   <th className="px-6 py-3 text-xs font-medium uppercase text-gray-500">Reference</th>
+                  {AUDIT_LABELS.map((label) => (
+                    <th key={label} className="px-6 py-3 text-xs font-medium uppercase text-gray-500">{label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -216,6 +221,7 @@ export function ModernDashboard() {
                         entry.reference_number || '-'
                       )}
                     </td>
+                    <AuditCells audit={entry.audit} />
                   </tr>
                 ))}
               </tbody>

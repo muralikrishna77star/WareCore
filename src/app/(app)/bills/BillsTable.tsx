@@ -6,6 +6,7 @@ import BillRow, { type PurchaseBillListItem } from './BillRow'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { useTableSort } from '@/lib/useTableSort'
 import { SortableTh } from '@/components/table/SortableTh'
+import { auditTexts, auditSortValues, auditExportColumns } from '@/lib/audit'
 
 type Column = {
   key: string
@@ -25,6 +26,10 @@ const columns: Column[] = [
   { key: 'amount', label: 'Amount', align: 'right', filterValue: (b) => String(Number(b.total_amount || 0)), sortValue: (b) => Number(b.total_amount || 0) },
   { key: 'status', label: 'Status', filterValue: (b) => (b.status === 'cancelled' ? 'Cancelled' : b.status === 'draft' ? 'Draft' : 'Active'), sortValue: (b) => b.status || '' },
   { key: 'notes', label: 'Notes', filterValue: (b) => b.notes || '', sortValue: (b) => b.notes || '' },
+  { key: 'created_on', label: 'Created', filterValue: (b) => auditTexts(b.audit)[0], sortValue: (b) => auditSortValues.created_on(b.audit) },
+  { key: 'created_by', label: 'Created By', filterValue: (b) => auditTexts(b.audit)[1], sortValue: (b) => auditSortValues.created_by(b.audit) },
+  { key: 'modified_on', label: 'Modified', filterValue: (b) => auditTexts(b.audit)[2], sortValue: (b) => auditSortValues.modified_on(b.audit) },
+  { key: 'modified_by', label: 'Modified By', filterValue: (b) => auditTexts(b.audit)[3], sortValue: (b) => auditSortValues.modified_by(b.audit) },
 ]
 
 export default function BillsTable({
@@ -72,6 +77,7 @@ export default function BillsTable({
       'Amount': amount,
       'Status': b.status === 'cancelled' ? 'Cancelled' : b.status === 'draft' ? 'Draft' : 'Active',
       'Notes': b.notes || '',
+      ...auditExportColumns(b.audit),
     }
   })
 

@@ -505,7 +505,7 @@ export const PURCHASE_BILLS_MAX_BILL_DATE_QUERY = `
 export const PURCHASE_BILLS_QUERY = `
   query GetPurchaseBills($where: purchase_bills_bool_exp = {}) {
     purchase_bills(where: $where, order_by: {bill_date: desc}, limit: 500) {
-      id bill_number bill_date total_quantity total_amount notes created_at status
+      id bill_number bill_date total_quantity total_amount notes created_at created_by updated_at updated_by status
       companies { id name code }
       warehouses { id name }
       suppliers { id name }
@@ -650,7 +650,7 @@ export const TRANSFERS_MAX_CREATED_QUERY = `
 export const TRANSFERS_QUERY = `
   query GetTransfers($where: transfers_bool_exp = {}) {
     transfers(where: $where, order_by: {transfer_date: desc}, limit: 500) {
-      id transfer_date status notes created_at
+      id transfer_date status notes created_at created_by updated_at
       from_company: companies_from { name code }
       to_company: companies_to { name code }
       from_warehouse: warehouses_from { name }
@@ -667,7 +667,7 @@ export const TRANSFERS_QUERY = `
 export const TRANSFER_BY_ID_QUERY = `
   query GetTransferById($id: uuid!) {
     transfers_by_pk(id: $id) {
-      id transfer_date status notes created_at updated_at
+      id transfer_date status notes created_at created_by updated_at
       from_company: companies_from { name }
       to_company: companies_to { name }
       from_warehouse: warehouses_from { name }
@@ -727,7 +727,7 @@ export const DISPATCH_ORDERS_DISPATCH_DATE_BOUNDS_QUERY = `
 export const DISPATCH_ORDERS_QUERY = `
   query GetDispatchOrders($where: dispatch_orders_bool_exp = {}) {
     dispatch_orders(where: $where, order_by: {dispatch_date: desc}, limit: 500) {
-      id dispatch_date vehicle_number driver_name notes created_at status sale_ref_id
+      id dispatch_date vehicle_number driver_name notes created_at created_by updated_at updated_by status sale_ref_id
       is_vendor_direct source_job_work_order_id
       companies { name code }
       customers { name }
@@ -779,7 +779,7 @@ export const SALE_RETURNS_LIST_QUERY = `
   query GetSaleReturns {
     sale_returns(order_by: [{return_date: desc}, {created_at: desc}]) {
       id return_number dispatch_order_id invoice_number return_date reason status
-      total_quantity total_amount created_at cancelled_at
+      total_quantity total_amount created_at created_by cancelled_at cancelled_by
       companies { name }
       warehouses { name }
       customers { name }
@@ -1153,7 +1153,7 @@ export const JOB_WORK_ORDERS_DISPATCH_DATE_BOUNDS_QUERY = `
 export const JOB_WORK_ORDERS_QUERY = `
   query GetJobWorkOrders($where: job_work_orders_bool_exp = {}) {
     job_work_orders(where: $where, order_by: {dispatch_date: desc}, limit: 500) {
-      id reference_number dispatch_date expected_return_date actual_return_date status completion_via notes created_at vendor_id
+      id reference_number dispatch_date expected_return_date actual_return_date status completion_via notes created_at created_by updated_at updated_by vendor_id
       companies { name code }
       suppliers { name }
       job_work_items {
@@ -1944,6 +1944,24 @@ export const TRANSFERS_AUDIT_LOOKUP_QUERY = `
   query GetTransfersAuditLookup($ids: [uuid!]!) {
     transfers(where: {id: {_in: $ids}}) {
       id created_by created_at updated_at
+    }
+  }
+`
+
+export const SALE_RETURNS_AUDIT_LOOKUP_QUERY = `
+  query GetSaleReturnsAuditLookup($ids: [uuid!]!) {
+    sale_returns(where: {id: {_in: $ids}}) {
+      id created_by created_at cancelled_by cancelled_at
+    }
+  }
+`
+
+// Names for a batch of user ids — turns created_by / updated_by into a
+// person's name on listings and the record preview.
+export const USER_NAMES_BY_IDS_QUERY = `
+  query GetUserNamesByIds($ids: [uuid!]!) {
+    user_profiles(where: {id: {_in: $ids}}) {
+      id full_name email
     }
   }
 `

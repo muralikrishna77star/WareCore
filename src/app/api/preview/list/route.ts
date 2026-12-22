@@ -10,6 +10,7 @@ import {
   JOB_WORK_TRANSFERS_FOR_ITEM_QUERY,
 } from '@/lib/hasura/queries'
 import { formatDate } from '@/lib/utils'
+import { withAudit, loadAuditByRef } from '@/lib/auditServer'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -26,6 +27,10 @@ interface PurchaseBillRow {
   status: string
   total_amount: number | string | null
   suppliers?: { name?: string | null } | null
+  created_at?: string | null
+  created_by?: string | null
+  updated_at?: string | null
+  updated_by?: string | null
 }
 
 interface TransferRow {
@@ -34,6 +39,9 @@ interface TransferRow {
   status: string
   from_warehouse?: { name?: string | null } | null
   to_warehouse?: { name?: string | null } | null
+  created_at?: string | null
+  created_by?: string | null
+  updated_at?: string | null
 }
 
 interface JobWorkOrderRow {
@@ -42,6 +50,10 @@ interface JobWorkOrderRow {
   dispatch_date: string
   status: string
   suppliers?: { name?: string | null } | null
+  created_at?: string | null
+  created_by?: string | null
+  updated_at?: string | null
+  updated_by?: string | null
 }
 
 interface DispatchItemRow {
@@ -56,6 +68,10 @@ interface DispatchOrderRow {
   sale_ref_id?: string | null
   customers?: { name?: string | null } | null
   dispatch_items?: DispatchItemRow[]
+  created_at?: string | null
+  created_by?: string | null
+  updated_at?: string | null
+  updated_by?: string | null
 }
 
 interface StockRow {
@@ -84,7 +100,8 @@ interface JobWorkTransferItemRow {
 
 async function loadPurchaseBills() {
   const result = await hasuraQuery(PURCHASE_BILLS_QUERY, { where: {} })
-  const rows = (result.purchase_bills ?? []).slice(0, 25).map((b: PurchaseBillRow) => ({
+  const top = await withAudit('purchase_bill', (result.purchase_bills ?? []).slice(0, 25) as PurchaseBillRow[])
+  const rows = top.map((b) => ({
     id: b.id,
     type: 'purchase_bill' as const,
     label: b.bill_number,
@@ -92,13 +109,15 @@ async function loadPurchaseBills() {
     party: b.suppliers?.name || '—',
     amount: fmtAmt(b.total_amount),
     status: b.status,
+    audit: b.audit,
   }))
   return { title: 'Purchase Bills', rows, viewAllUrl: '/bills' }
 }
 
 async function loadPendingTransfers() {
   const result = await hasuraQuery(TRANSFERS_QUERY, { where: { status: { _eq: 'pending' } } })
-  const rows = (result.transfers ?? []).slice(0, 25).map((t: TransferRow) => ({
+  const top = await withAudit('transfer', (result.transfers ?? []).slice(0, 25) as TransferRow[])
+  const rows = top.map((t) => ({
     id: t.id,
     type: 'transfer' as const,
     label: formatDate(t.transfer_date),
@@ -106,13 +125,15 @@ async function loadPendingTransfers() {
     party: `${t.from_warehouse?.name || '—'} → ${t.to_warehouse?.name || '—'}`,
     amount: '—',
     status: t.status,
+    audit: t.audit,
   }))
   return { title: 'Pending Transfers', rows, viewAllUrl: '/transfers' }
 }
 
 async function loadActiveJobWork() {
   const result = await hasuraQuery(JOB_WORK_ORDERS_QUERY, { where: { status: { _in: ['dispatched', 'partial_return'] } } })
-  const rows = (result.job_work_orders ?? []).slice(0, 25).map((o: JobWorkOrderRow) => ({
+  const top = await withAudit('job_work', (result.job_work_orders ?? []).slice(0, 25) as JobWorkOrderRow[])
+  const rows = top.map((o) => ({
     id: o.id,
     type: 'job_work' as const,
     label: o.reference_number,
@@ -120,13 +141,15 @@ async function loadActiveJobWork() {
     party: o.suppliers?.name || '—',
     amount: '—',
     status: o.status,
+    audit: o.audit,
   }))
   return { title: 'Active Job Work', rows, viewAllUrl: '/jobwork' }
 }
 
 async function loadDispatches() {
   const result = await hasuraQuery(DISPATCH_ORDERS_QUERY, { where: { status: { _neq: 'cancelled' } } })
-  const rows = (result.dispatch_orders ?? []).slice(0, 25).map((o: DispatchOrderRow) => {
+  const top = await withAudit('dispatch', (result.dispatch_orders ?? []).slice(0, 25) as DispatchOrderRow[])
+  const rows = top.map((o) => {
     const amount = (o.dispatch_items ?? []).reduce((s: number, i: DispatchItemRow) => s + Number(i.amount || 0), 0)
     return {
       id: o.id,
@@ -136,6 +159,7 @@ async function loadDispatches() {
       party: o.customers?.name || '—',
       amount: fmtAmt(amount),
       status: o.status,
+      audit: o.audit,
     }
   })
   return { title: 'Dispatches', rows, viewAllUrl: '/dispatch' }
@@ -158,6 +182,9 @@ async function loadStock() {
 async function loadJobWorkTransfersForItem(itemId: string) {
   const result = await hasuraQuery(JOB_WORK_TRANSFERS_FOR_ITEM_QUERY, { item_id: itemId })
   const transferItems: JobWorkTransferItemRow[] = result.job_work_transfer_items ?? []
+  const auditByRef = await loadAuditByRef(
+    transferItems.flatMap((ti) => (ti.job_work_transfer?.to_job_work_order ? [{ type: 'job_work' as const, id: ti.job_work_transfer.to_job_work_order.id }] : []))
+  )
   const rows = transferItems.map((ti: JobWorkTransferItemRow) => {
     const destOrder = ti.job_work_transfer?.to_job_work_order
     return {
@@ -168,6 +195,7 @@ async function loadJobWorkTransfersForItem(itemId: string) {
       party: ti.job_work_transfer?.to_vendor?.name || '—',
       amount: `${fmtQ(ti.quantity_transferred)} ${ti.unit || ''}`.trim(),
       status: '',
+      audit: destOrder ? auditByRef.get(`job_work|${destOrder.id}`) : undefined,
     }
   })
   const itemName = transferItems[0]?.item_name

@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { hasuraFetch } from '@/lib/hasura/fetcher'
 import { DASHBOARD_STATS_QUERY, RECENT_MOVEMENTS_QUERY } from '@/lib/hasura/queries'
+import { isReferenceType } from '@/lib/reference'
+import type { AuditDisplay } from '@/lib/audit'
 
 export type MovementRow = {
   id: string
@@ -16,6 +18,8 @@ export type MovementRow = {
   companies: { name: string } | null
   warehouses: { name: string } | null
   material_types: { description: string; unit: string } | null
+  /** Created / Modified of the record behind the movement (bill, sale, job work …). */
+  audit?: AuditDisplay
 }
 
 export type DashboardData = {
@@ -37,6 +41,26 @@ type StatsResult = {
 }
 
 type MovementsResult = { stock_ledger?: MovementRow[] }
+
+/** Adds each movement's source-record audit. Best effort: on failure the columns just read '—'. */
+async function attachAudit(movements: MovementRow[]): Promise<MovementRow[]> {
+  const refs = movements
+    .filter((m) => isReferenceType(m.reference_type) && m.reference_id)
+    .map((m) => ({ type: m.reference_type, id: m.reference_id }))
+  if (refs.length === 0) return movements
+  try {
+    const res = await fetch('/api/audit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refs }),
+    })
+    if (!res.ok) return movements
+    const { audit } = (await res.json()) as { audit?: Record<string, AuditDisplay> }
+    return movements.map((m) => ({ ...m, audit: audit?.[`${m.reference_type}|${m.reference_id}`] }))
+  } catch {
+    return movements
+  }
+}
 
 /**
  * Shared data hook for both dashboard views. Uses the browser-safe
@@ -68,6 +92,9 @@ export function useDashboardData() {
         return
       }
 
+      const movements = await attachAudit(movementsRes.data?.stock_ledger ?? [])
+      if (cancelled) return
+
       const stockByCompany = statsRes.data?.v_current_stock ?? []
       const totalStock = stockByCompany.reduce((sum, row) => sum + (Number(row.current_stock) || 0), 0)
 
@@ -86,7 +113,7 @@ export function useDashboardData() {
         pendingJobWork: statsRes.data?.job_work_orders_aggregate?.aggregate?.count || 0,
         totalDispatches: statsRes.data?.dispatch_orders_aggregate?.aggregate?.count || 0,
         companyStock: Object.values(companyStock),
-        movements: movementsRes.data?.stock_ledger ?? [],
+        movements,
       })
       setLoading(false)
     }

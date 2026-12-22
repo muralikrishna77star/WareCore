@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { X, ArrowUpRight, ArrowRight } from 'lucide-react'
 import type { ReferenceType } from '@/lib/reference'
 import { REFERENCE_LABEL } from '@/lib/reference'
+import { formatDateTime } from '@/lib/dates'
+import type { AuditDisplay } from '@/lib/audit'
 
 type PreviewState =
   | { mode: 'record'; type: ReferenceType; id: string }
@@ -57,7 +59,7 @@ type RecordData = {
   fullUrl: string
 }
 
-type ListRow = { id: string; type: ReferenceType | null; label: string; date: string; party: string; amount: string; status: string }
+type ListRow = { id: string; type: ReferenceType | null; label: string; date: string; party: string; amount: string; status: string; audit?: AuditDisplay }
 type ListData = { title: string; rows: ListRow[]; viewAllUrl: string }
 
 function PreviewDialog({
@@ -112,6 +114,8 @@ function PreviewDialog({
     }
   }, [state])
 
+  const showListAudit = !!list?.rows.some((r) => r.audit)
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -123,7 +127,7 @@ function PreviewDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative z-10 max-h-[85vh] w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-xl flex flex-col">
+      <div className={`relative z-10 max-h-[85vh] w-full ${state.mode === 'list' && list?.rows.some((r) => r.audit) ? 'max-w-5xl' : 'max-w-2xl'} overflow-hidden rounded-xl bg-white shadow-xl flex flex-col`}>
         <div className="flex items-center justify-between border-b px-5 py-3">
           <h2 className="text-base font-semibold text-gray-900">
             {state.mode === 'record' ? record?.title || REFERENCE_LABEL[state.type] : list?.title || 'Records'}
@@ -230,6 +234,12 @@ function PreviewDialog({
                         <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">Date</th>
                         <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">Party / Location</th>
                         <th className="px-3 py-2 text-right text-xs font-medium uppercase text-gray-500">Amount / Qty</th>
+                        {showListAudit && (
+                          <>
+                            <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">Created</th>
+                            <th className="px-3 py-2 text-xs font-medium uppercase text-gray-500">Modified</th>
+                          </>
+                        )}
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -251,6 +261,12 @@ function PreviewDialog({
                           <td className="px-3 py-2 text-gray-600 whitespace-nowrap">{row.date || '—'}</td>
                           <td className="px-3 py-2 text-gray-600">{row.party}</td>
                           <td className="px-3 py-2 text-right text-gray-700 whitespace-nowrap">{row.amount}</td>
+                          {showListAudit && (
+                            <>
+                              <AuditStack at={row.audit?.createdAt} by={row.audit?.createdBy} />
+                              <AuditStack at={row.audit?.modifiedAt} by={row.audit?.modifiedBy} />
+                            </>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -267,5 +283,16 @@ function PreviewDialog({
         </div>
       </div>
     </div>
+  )
+}
+
+/** A Created or Modified cell in the list popup: the time, and who below it. */
+function AuditStack({ at, by }: { at?: string | null; by?: string | null }) {
+  if (!at) return <td className="px-3 py-2 text-gray-400">—</td>
+  return (
+    <td className="px-3 py-2 whitespace-nowrap">
+      <p className="text-xs text-gray-700">{formatDateTime(at)}</p>
+      <p className="text-[11px] text-gray-500">{by ? `by ${by}` : 'by —'}</p>
+    </td>
   )
 }

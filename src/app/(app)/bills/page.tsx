@@ -9,6 +9,7 @@ import BillsTable from './BillsTable'
 import type { PurchaseBillListItem } from './BillRow'
 import { ListingFilters } from '@/components/ListingFilters'
 import { ListingSummary, LISTING_ROW_LIMIT } from '@/components/ListingSummary'
+import { withAudit } from '@/lib/auditServer'
 
 export default async function BillsPage({
   searchParams,
@@ -38,7 +39,7 @@ export default async function BillsPage({
     hasuraQuery(ACTIVE_SUPPLIERS_QUERY),
     hasuraQuery(ACTIVE_ITEM_MASTER_QUERY),
   ])
-  const bills: PurchaseBillListItem[] = billsResult.purchase_bills ?? []
+  const bills: PurchaseBillListItem[] = await withAudit('purchase_bill', billsResult.purchase_bills ?? [])
   const suppliers: { id: string; name: string }[] = suppliersResult.suppliers ?? []
   const itemOptions: { id: string; item_code: string; item_name: string }[] = itemsResult.item_master ?? []
 

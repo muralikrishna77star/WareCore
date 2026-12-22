@@ -7,6 +7,9 @@ import { hasuraQuery } from '@/lib/hasura/server'
 import { SALE_RETURNS_LIST_QUERY } from '@/lib/hasura/queries'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { ListingSummary } from '@/components/ListingSummary'
+import { AuditCells } from '@/components/AuditCells'
+import { withAudit } from '@/lib/auditServer'
+import { AUDIT_LABELS, auditExportColumns } from '@/lib/audit'
 
 interface SaleReturnRow {
   id: string
@@ -18,7 +21,10 @@ interface SaleReturnRow {
   status: string
   total_quantity: number | string
   total_amount: number | string
+  created_at: string | null
+  created_by: string | null
   cancelled_at: string | null
+  cancelled_by: string | null
   companies?: { name: string | null } | null
   warehouses?: { name: string | null } | null
   customers?: { name: string | null } | null
@@ -26,7 +32,7 @@ interface SaleReturnRow {
 
 export default async function SaleReturnsPage() {
   const result = await hasuraQuery(SALE_RETURNS_LIST_QUERY)
-  const records: SaleReturnRow[] = result.sale_returns ?? []
+  const records = await withAudit('sale_return', (result.sale_returns ?? []) as SaleReturnRow[])
   const active = records.filter((r) => r.status === 'active')
 
   const exportRows = records.map((r) => ({
@@ -40,6 +46,7 @@ export default async function SaleReturnsPage() {
     'Amount': Number(r.total_amount || 0),
     'Reason': r.reason ?? '',
     'Status': r.status === 'active' ? 'Active' : 'Cancelled',
+    ...auditExportColumns(r.audit),
   }))
 
   return (
@@ -80,7 +87,7 @@ export default async function SaleReturnsPage() {
             <table className="w-full text-[0.9375rem]">
               <thead className="bg-gray-50 sticky top-0 z-10">
                 <tr>
-                  {['Return No.', 'Return Date', 'Sale Invoice', 'Customer', 'Warehouse', 'Qty (MT)', 'Amount', 'Reason', 'Status'].map((h, i) => (
+                  {['Return No.', 'Return Date', 'Sale Invoice', 'Customer', 'Warehouse', 'Qty (MT)', 'Amount', 'Reason', 'Status', ...AUDIT_LABELS].map((h, i) => (
                     <th key={h} className={`px-3 py-2 text-xs font-medium text-gray-500 uppercase tracking-wider ${i === 5 || i === 6 ? 'text-right' : 'text-left'}`}>{h}</th>
                   ))}
                 </tr>
@@ -109,6 +116,7 @@ export default async function SaleReturnsPage() {
                           ? <span className="px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-600 border border-red-200">Cancelled</span>
                           : <span className="px-2 py-0.5 rounded-full text-xs bg-green-50 text-green-700 border border-green-200">Active</span>}
                       </td>
+                      <AuditCells audit={r.audit} className="px-3 py-2" />
                     </tr>
                   )
                 })}

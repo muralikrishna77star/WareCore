@@ -8,6 +8,7 @@ import { defaultCreatedRange, resolveListingRange, yearOptionsFrom } from '@/lib
 import DispatchTable, { type DispatchOrderRow as DispatchOrderListRow } from './DispatchTable'
 import { ListingFilters } from '@/components/ListingFilters'
 import { ListingSummary, LISTING_ROW_LIMIT } from '@/components/ListingSummary'
+import { withAudit } from '@/lib/auditServer'
 
 export default async function DispatchPage({
   searchParams,
@@ -40,7 +41,7 @@ export default async function DispatchPage({
     hasuraQuery(ACTIVE_CUSTOMERS_QUERY),
     hasuraQuery(ACTIVE_ITEM_MASTER_QUERY),
   ])
-  const orders: DispatchOrderListRow[] = ordersResult.dispatch_orders ?? []
+  const orders: DispatchOrderListRow[] = await withAudit('dispatch', ordersResult.dispatch_orders ?? [])
   const customers: { id: string; name: string }[] = customersResult.customers ?? []
   const itemOptions: { id: string; item_code: string; item_name: string }[] = itemsResult.item_master ?? []
 

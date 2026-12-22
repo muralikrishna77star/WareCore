@@ -9,6 +9,8 @@ import { ItemComboBox, type ComboOption } from '@/components/ItemComboBox'
 import { useTableSort } from '@/lib/useTableSort'
 import { SortableTh } from '@/components/table/SortableTh'
 import DateInput from '@/components/DateInput'
+import { AuditCells } from '@/components/AuditCells'
+import { auditSortValues, auditExportColumns, type AuditDisplay } from '@/lib/audit'
 
 const statusColors: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-800',
@@ -26,7 +28,7 @@ interface TransferItem {
   material_sizes?: { size_label?: string | null } | null
 }
 
-interface Transfer {
+export interface Transfer {
   id: string
   transfer_date: string
   status: string
@@ -37,6 +39,7 @@ interface Transfer {
   from_warehouse?: { name?: string } | null
   to_warehouse?: { name?: string } | null
   transfer_items?: TransferItem[]
+  audit?: AuditDisplay
 }
 
 export default function TransfersTable({
@@ -120,6 +123,10 @@ export default function TransfersTable({
       to: (t: Transfer) => `${t.to_company?.code || ''} ${t.to_warehouse?.name || ''}`,
       items: (t: Transfer) => (t.transfer_items ?? []).reduce((s, i) => s + Number(i.quantity), 0),
       status: (t: Transfer) => t.status,
+      created_on: (t: Transfer) => auditSortValues.created_on(t.audit),
+      created_by: (t: Transfer) => auditSortValues.created_by(t.audit),
+      modified_on: (t: Transfer) => auditSortValues.modified_on(t.audit),
+      modified_by: (t: Transfer) => auditSortValues.modified_by(t.audit),
     }),
     []
   )
@@ -136,6 +143,7 @@ export default function TransfersTable({
       'Qty': totalQty,
       'Rate': '',
       'Status': t.status?.replace('_', ' ') ?? '',
+      ...auditExportColumns(t.audit),
     }
   })
 
@@ -160,6 +168,10 @@ export default function TransfersTable({
             <SortableTh label="To" sortKey="to" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
             <SortableTh label="Items" sortKey="items" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
             <SortableTh label="Status" sortKey="status" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
+            <SortableTh label="Created" sortKey="created_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
+            <SortableTh label="Created By" sortKey="created_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
+            <SortableTh label="Modified" sortKey="modified_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
+            <SortableTh label="Modified By" sortKey="modified_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !py-3" />
             <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase">Actions</th>
           </tr>
           <tr className="border-b bg-white">
@@ -216,6 +228,7 @@ export default function TransfersTable({
                 className="w-full rounded border border-gray-200 px-2 py-1 text-xs font-normal text-gray-700 focus:border-blue-400 focus:outline-none"
               />
             </th>
+            <th className="px-6 py-2" colSpan={4} />
             <th className="px-6 py-2 align-top">
               <div className="flex items-center gap-2">
                 <button
@@ -240,7 +253,7 @@ export default function TransfersTable({
         <tbody className="divide-y divide-gray-100">
           {sortedRows.length === 0 && (
             <tr>
-              <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+              <td colSpan={10} className="px-6 py-12 text-center text-gray-500">
                 {transfers.length === 0 ? (emptyMessage || 'No transfers in the selected range.') : 'No transfers match your search.'}
               </td>
             </tr>
@@ -269,6 +282,7 @@ export default function TransfersTable({
                     {t.status?.replace('_', ' ')}
                   </span>
                 </td>
+                <AuditCells audit={t.audit} />
                 <td className="px-6 py-3">
                   <ReferenceLink type="transfer" id={t.id}>
                     View

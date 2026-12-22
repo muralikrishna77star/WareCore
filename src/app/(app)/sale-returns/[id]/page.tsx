@@ -90,8 +90,10 @@ export default async function SaleReturnDetailPage({ params }: { params: Promise
           {field('Company', ret.companies?.name ?? '—')}
           {field('Returned To', ret.warehouses?.name ?? '—')}
           {field('Reason', ret.reason ?? '—')}
-          {field('Created On', formatDateTime(ret.created_at))}
+          {field('Created', formatDateTime(ret.created_at, '—'))}
           {field('Created By', createdByName ?? '—')}
+          {field('Modified', formatDateTime(ret.cancelled_at, '—'))}
+          {field('Modified By', ret.cancelled_at ? cancelledByName ?? '—' : '—')}
         </div>
         {ret.notes && (
           <div className="mt-4 pt-4 border-t border-gray-100">

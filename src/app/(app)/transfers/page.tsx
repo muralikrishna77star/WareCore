@@ -6,7 +6,8 @@ import { hasuraQuery } from '@/lib/hasura/server'
 import { TRANSFERS_QUERY, TRANSFERS_MAX_CREATED_QUERY, ACTIVE_ITEM_MASTER_QUERY } from '@/lib/hasura/queries'
 import { defaultCreatedRange, nextDay } from '@/lib/dateRange'
 import { ListingSummary } from '@/components/ListingSummary'
-import TransfersTable from './TransfersTable'
+import TransfersTable, { type Transfer } from './TransfersTable'
+import { withAudit } from '@/lib/auditServer'
 
 export default async function TransfersPage({
   searchParams,
@@ -31,7 +32,7 @@ export default async function TransfersPage({
     hasuraQuery(TRANSFERS_QUERY, { where: { _and: conditions } }),
     hasuraQuery(ACTIVE_ITEM_MASTER_QUERY),
   ])
-  const transfers = result.transfers ?? []
+  const transfers = await withAudit('transfer', (result.transfers ?? []) as Transfer[])
   const itemOptions: { id: string; item_code: string; item_name: string }[] = itemsResult.item_master ?? []
 
   const totalQuantity = transfers.reduce(

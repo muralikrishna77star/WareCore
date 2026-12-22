@@ -3,9 +3,11 @@ export const dynamic = 'force-dynamic'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { formatDate, formatDateTime, formatCurrency } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
+import { auditOf } from '@/lib/auditServer'
+import { AuditFields } from '@/components/AuditCells'
 import { hasuraQuery } from '@/lib/hasura/server'
-import { DISPATCH_ORDER_BY_ID_QUERY, DISPATCH_ITEMS_QUERY, USER_PROFILE_BY_ID_QUERY, SALE_RETURNS_BY_DISPATCH_QUERY } from '@/lib/hasura/queries'
+import { DISPATCH_ORDER_BY_ID_QUERY, DISPATCH_ITEMS_QUERY, SALE_RETURNS_BY_DISPATCH_QUERY } from '@/lib/hasura/queries'
 import CancelDispatchButton from './CancelDispatchButton'
 import PurgeDispatchButton from './PurgeDispatchButton'
 import { ItemLedgerLink, PurchaseLineLink } from '@/components/ReportLinks'
@@ -50,16 +52,7 @@ export default async function DispatchDetailPage({ params }: { params: Promise<{
   if (!order) notFound()
   const items: DispatchItemDetail[] = itemsResult.dispatch_items ?? []
 
-  let createdByName: string | null = null
-  if (order.created_by) {
-    const creatorResult = await hasuraQuery(USER_PROFILE_BY_ID_QUERY, { id: order.created_by }, { suppressError: true })
-    createdByName = creatorResult.user_profiles_by_pk?.full_name ?? null
-  }
-  let updatedByName: string | null = null
-  if (order.updated_by) {
-    const editorResult = await hasuraQuery(USER_PROFILE_BY_ID_QUERY, { id: order.updated_by }, { suppressError: true })
-    updatedByName = editorResult.user_profiles_by_pk?.full_name ?? null
-  }
+  const audit = await auditOf('dispatch', order)
 
   const totalAmount = items.reduce((sum, i) => sum + (Number(i.amount) || 0), 0)
   const totalQty = items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)
@@ -172,26 +165,7 @@ export default async function DispatchDetailPage({ params }: { params: Promise<{
               </Link>
             </div>
           )}
-          <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Created On</p>
-            <p className="text-sm font-medium text-gray-900 mt-1">{formatDateTime(order.created_at)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Created By</p>
-            <p className="text-sm font-medium text-gray-900 mt-1">{createdByName ?? '—'}</p>
-          </div>
-          {order.updated_by && (
-            <>
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Last Modified On</p>
-                <p className="text-sm font-medium text-gray-900 mt-1">{formatDateTime(order.updated_at)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wide">Last Modified By</p>
-                <p className="text-sm font-medium text-gray-900 mt-1">{updatedByName ?? '—'}</p>
-              </div>
-            </>
-          )}
+          <AuditFields audit={audit} labelClassName="text-xs text-gray-500 uppercase tracking-wide" valueClassName="text-sm font-medium text-gray-900 mt-1" />
         </div>
         {order.notes && (
           <div className="mt-4 pt-4 border-t border-gray-100">

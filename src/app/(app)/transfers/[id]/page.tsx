@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { formatDate, formatDateTime } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
+import { auditOf } from '@/lib/auditServer'
+import { AuditFields } from '@/components/AuditCells'
 import { hasuraQuery } from '@/lib/hasura/server'
 import { TRANSFER_BY_ID_QUERY, TRANSFER_ITEMS_QUERY } from '@/lib/hasura/queries'
 import TransferDetailClient from './TransferDetailClient'
@@ -16,6 +18,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
   const transfer = transferResult.transfers_by_pk
   if (!transfer) notFound()
   const items = itemsResult.transfer_items ?? []
+  const audit = await auditOf('transfer', transfer)
 
   return (
     <div className="w-full max-w-[1920px] mx-auto">
@@ -52,10 +55,7 @@ export default async function TransferDetailPage({ params }: { params: Promise<{
             <p className="text-xs text-gray-500 uppercase tracking-wide">To Warehouse</p>
             <p className="text-sm font-medium text-gray-900 mt-1">{transfer.warehouses_to?.name ?? '—'}</p>
           </div>
-          <div>
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Created</p>
-            <p className="text-sm font-medium text-gray-900 mt-1">{formatDateTime(transfer.created_at)}</p>
-          </div>
+          <AuditFields audit={audit} />
         </div>
         {transfer.notes && (
           <div className="mt-4 pt-4 border-t border-gray-100">

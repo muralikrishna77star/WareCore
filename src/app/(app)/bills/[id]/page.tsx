@@ -3,9 +3,11 @@ export const dynamic = 'force-dynamic'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { formatDate, formatDateTime, formatCurrency } from '@/lib/utils'
+import { formatDate, formatCurrency } from '@/lib/utils'
+import { auditOf } from '@/lib/auditServer'
+import { AuditFields } from '@/components/AuditCells'
 import { hasuraQuery } from '@/lib/hasura/server'
-import { PURCHASE_BILL_BY_ID_QUERY, PURCHASE_BILL_ITEMS_QUERY, USER_PROFILE_BY_ID_QUERY } from '@/lib/hasura/queries'
+import { PURCHASE_BILL_BY_ID_QUERY, PURCHASE_BILL_ITEMS_QUERY } from '@/lib/hasura/queries'
 import CancelBillButton from './CancelBillButton'
 import SubmitBillButton from './SubmitBillButton'
 import PurgeBillButton from './PurgeBillButton'
@@ -37,16 +39,7 @@ export default async function BillDetailPage({ params }: { params: Promise<{ id:
   if (!bill) notFound()
   const items: BillLineItem[] = itemsResult.purchase_bill_items ?? []
 
-  let createdByName: string | null = null
-  if (bill.created_by) {
-    const creatorResult = await hasuraQuery(USER_PROFILE_BY_ID_QUERY, { id: bill.created_by }, { suppressError: true })
-    createdByName = creatorResult.user_profiles_by_pk?.full_name ?? null
-  }
-  let updatedByName: string | null = null
-  if (bill.updated_by) {
-    const editorResult = await hasuraQuery(USER_PROFILE_BY_ID_QUERY, { id: bill.updated_by }, { suppressError: true })
-    updatedByName = editorResult.user_profiles_by_pk?.full_name ?? null
-  }
+  const audit = await auditOf('purchase_bill', bill)
 
   const totalAmount = items.reduce((sum, i) => sum + (Number(i.amount) || 0), 0)
   const totalQty = items.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0)
@@ -154,26 +147,7 @@ export default async function BillDetailPage({ params }: { params: Promise<{ id:
             <p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Warehouse</p>
             <p className="text-[0.8125rem] font-medium text-gray-900 mt-1">{bill.warehouses?.name ?? '—'}</p>
           </div>
-          <div>
-            <p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Created On</p>
-            <p className="text-[0.8125rem] font-medium text-gray-900 mt-1">{formatDateTime(bill.created_at)}</p>
-          </div>
-          <div>
-            <p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Created By</p>
-            <p className="text-[0.8125rem] font-medium text-gray-900 mt-1">{createdByName ?? '—'}</p>
-          </div>
-          {bill.updated_by && (
-            <>
-              <div>
-                <p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Last Modified On</p>
-                <p className="text-[0.8125rem] font-medium text-gray-900 mt-1">{formatDateTime(bill.updated_at)}</p>
-              </div>
-              <div>
-                <p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Last Modified By</p>
-                <p className="text-[0.8125rem] font-medium text-gray-900 mt-1">{updatedByName ?? '—'}</p>
-              </div>
-            </>
-          )}
+          <AuditFields audit={audit} labelClassName="text-[0.6875rem] text-gray-500 uppercase tracking-wide" valueClassName="text-[0.8125rem] font-medium text-gray-900 mt-1" />
         </div>
         {bill.notes && (
           <div className="mt-4 pt-4 border-t border-gray-100">

@@ -5,6 +5,8 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { ReferenceLink } from '@/components/ReferenceLink'
 import { ItemLedgerLink, PurchaseLineLink } from '@/components/ReportLinks'
+import { AuditCells } from '@/components/AuditCells'
+import type { AuditDisplay } from '@/lib/audit'
 
 export interface PurchaseBillLineItem {
   id: string
@@ -25,6 +27,7 @@ export interface PurchaseBillListItem {
   warehouses?: { id: string; name: string } | null
   suppliers?: { id: string; name: string } | null
   purchase_bill_items?: PurchaseBillLineItem[]
+  audit?: AuditDisplay
 }
 
 export default function BillRow({ bill, highlight }: { bill: PurchaseBillListItem; highlight?: string }) {
@@ -84,6 +87,7 @@ export default function BillRow({ bill, highlight }: { bill: PurchaseBillListIte
         <td className="px-6 py-3 text-gray-600 max-w-xs truncate" title={bill.notes || ''}>
           {bill.notes || '—'}
         </td>
+        <AuditCells audit={bill.audit} />
         <td className="px-6 py-3">
           <ReferenceLink type="purchase_bill" id={bill.id} className="text-blue-600 hover:text-blue-800 text-[0.6875rem] font-medium">
             View
@@ -92,7 +96,7 @@ export default function BillRow({ bill, highlight }: { bill: PurchaseBillListIte
       </tr>
       {expanded && items.length > 0 && (
         <tr className="bg-gray-50/60">
-          <td colSpan={10} className="px-6 py-3">
+          <td colSpan={14} className="px-6 py-3">
             <div className="pl-8 space-y-1.5">
               {items.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 text-[0.8125rem]">
