@@ -3,6 +3,7 @@ import { verifySessionCookie } from '@/lib/auth/session'
 import { hasuraRunSql } from '@/lib/hasura/server'
 
 const ALLOWED_ROLES = new Set(['admin', 'developer', 'company_manager'])
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function POST(
   request: NextRequest,
@@ -19,7 +20,7 @@ export async function POST(
   const { id } = await params
 
   // Validate UUID to prevent SQL injection before embedding in SQL
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (!UUID_RE.test(id)) {
     return NextResponse.json({ error: 'Invalid job work order ID' }, { status: 400 })
   }
 
@@ -30,7 +31,10 @@ export async function POST(
 
   // Escape user text for safe SQL embedding (double single-quotes)
   const sqlNotes = notes ? `'${notes.replace(/'/g, "''")}'` : 'NULL'
-  const sql = `SELECT delete_job_work_order('${id}'::uuid, ${sqlNotes}::text)`
+  // Who deleted it, for Job Work Cancellations (migration 184). Checked as a
+  // UUID before being embedded, like the order id.
+  const sqlCancelledBy = UUID_RE.test(session.userId) ? `'${session.userId}'::uuid` : 'NULL::uuid'
+  const sql = `SELECT delete_job_work_order('${id}'::uuid, ${sqlNotes}::text, ${sqlCancelledBy})`
 
   try {
     const result = await hasuraRunSql(sql)

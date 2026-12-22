@@ -18,6 +18,7 @@ export type JobWorkCancellationRow = {
   vendor_id?: string | null
   status: string | null
   cancelled_at: string | null
+  cancelled_by_name?: string | null
   audit?: AuditDisplay
 }
 
@@ -30,6 +31,7 @@ export function JobWorkCancellationsRows({ records: allRecords }: { records: Job
     warehouse: (r) => r.warehouse_name ?? '',
     status: (r) => r.status ?? '',
     cancelled: (r) => r.cancelled_at ?? '',
+    cancelled_by: (r) => r.cancelled_by_name ?? '',
     created_on: (r) => auditSortValues.created_on(r.audit),
     created_by: (r) => auditSortValues.created_by(r.audit),
     modified_on: (r) => auditSortValues.modified_on(r.audit),
@@ -47,6 +49,7 @@ export function JobWorkCancellationsRows({ records: allRecords }: { records: Job
           <SortableTh label="Warehouse" sortKey="warehouse" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Status at Cancellation" sortKey="status" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Cancelled" sortKey="cancelled" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
+          <SortableTh label="Cancelled By" sortKey="cancelled_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Created" sortKey="created_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Created By" sortKey="created_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Modified" sortKey="modified_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
@@ -72,6 +75,7 @@ export function JobWorkCancellationsRows({ records: allRecords }: { records: Job
               </span>
             </td>
             <td className="px-6 py-3 text-gray-500 text-xs whitespace-nowrap">{r.cancelled_at ? formatDate(r.cancelled_at) : '—'}</td>
+            <td className="px-6 py-3 text-gray-600 text-xs whitespace-nowrap">{r.cancelled_by_name || '—'}</td>
             <AuditCells audit={r.audit} />
             <td className="px-6 py-3">
               <Link href={`/jobwork-cancellations/${r.id}`}

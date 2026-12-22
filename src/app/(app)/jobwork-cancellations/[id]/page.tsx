@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { hasuraQuery } from '@/lib/hasura/server'
-import { archiveAuditOf } from '@/lib/auditServer'
+import { archiveAuditOf, loadUserNames } from '@/lib/auditServer'
 import { AuditFields } from '@/components/AuditCells'
 import { JOB_WORK_CANCELLATION_BY_ID_QUERY } from '@/lib/hasura/queries'
 import { ItemLedgerLink, PurchaseLineLink, VendorLink } from '@/components/ReportLinks'
@@ -39,8 +39,13 @@ export default async function JobWorkCancellationDetailPage({ params }: { params
   const { id } = await params
   const result = await hasuraQuery(JOB_WORK_CANCELLATION_BY_ID_QUERY, { id })
   const record = result.job_work_cancellations_by_pk
-  const audit = await archiveAuditOf(record)
+  const [audit, cancelledByNames] = await Promise.all([
+    archiveAuditOf(record),
+    loadUserNames([record?.cancelled_by_id]),
+  ])
   if (!record) notFound()
+  // Who deleted the order (migration 184); blank on rows archived before it.
+  const cancelledBy = record.cancelled_by_id ? cancelledByNames.get(record.cancelled_by_id) ?? 'Unknown user' : null
 
   const items: JobWorkCancellationInputItem[] = record.job_work_cancellation_items ?? []
   const outputItems: JobWorkCancellationOutputItem[] = record.job_work_cancellation_output_items ?? []
@@ -102,6 +107,10 @@ export default async function JobWorkCancellationDetailPage({ params }: { params
           <div>
             <p className="text-xs text-gray-500 uppercase tracking-wide">Cancelled On</p>
             <p className="text-sm font-medium text-gray-700 mt-1">{record.cancelled_at ? formatDate(record.cancelled_at) : '—'}</p>
+          </div>
+          <div>
+            <p className="text-xs text-gray-500 uppercase tracking-wide">Cancelled By</p>
+            <p className="text-sm font-medium text-gray-700 mt-1">{cancelledBy ?? '—'}</p>
           </div>
           <AuditFields audit={audit} valueClassName="text-sm font-medium text-gray-700 mt-1" />
         </div>

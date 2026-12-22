@@ -2234,7 +2234,7 @@ export const JOB_WORK_CANCELLATIONS_QUERY = `
       original_created_at original_created_by original_updated_at original_updated_by
       id reference_number dispatch_date
       company_name warehouse_name vendor_name vendor_id
-      status cancelled_at cancelled_notes
+      status cancelled_at cancelled_notes cancelled_by_id
     }
   }
 `
@@ -2245,7 +2245,7 @@ export const JOB_WORK_CANCELLATION_BY_ID_QUERY = `
       id reference_number dispatch_date expected_return_date actual_return_date
       company_name warehouse_name vendor_name vendor_id
       work_description notes status
-      cancelled_at cancelled_notes
+      cancelled_at cancelled_notes cancelled_by_id
       original_created_at original_created_by original_updated_at original_updated_by
       job_work_cancellation_items(order_by: {id: asc}) {
         id item_master_id item_name material_type_name size_label

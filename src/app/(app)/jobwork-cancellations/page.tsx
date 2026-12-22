@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { hasuraQuery } from '@/lib/hasura/server'
-import { withArchiveAudit } from '@/lib/auditServer'
+import { withArchiveAudit, loadUserNames } from '@/lib/auditServer'
 import { auditExportColumns } from '@/lib/audit'
 import { JOB_WORK_CANCELLATIONS_QUERY } from '@/lib/hasura/queries'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
@@ -21,11 +21,21 @@ interface JobWorkCancellationRow {
   status: string | null
   cancelled_at: string | null
   cancelled_notes: string | null
+  cancelled_by_id: string | null
 }
 
 export default async function JobWorkCancellationsPage() {
   const result = await hasuraQuery(JOB_WORK_CANCELLATIONS_QUERY)
-  const records = await withArchiveAudit((result.job_work_cancellations ?? []) as JobWorkCancellationRow[])
+  const raw = (result.job_work_cancellations ?? []) as JobWorkCancellationRow[]
+  const [withAudit, cancelledByNames] = await Promise.all([
+    withArchiveAudit(raw),
+    loadUserNames(raw.map((r) => r.cancelled_by_id)),
+  ])
+  // Who deleted the order (migration 184); blank on rows archived before it.
+  const records = withAudit.map((r) => ({
+    ...r,
+    cancelled_by_name: r.cancelled_by_id ? cancelledByNames.get(r.cancelled_by_id) ?? 'Unknown user' : null,
+  }))
 
   const exportRows = records.map((r) => ({
     'Reference No.': r.reference_number || '',
@@ -36,6 +46,7 @@ export default async function JobWorkCancellationsPage() {
     'Rate': '',
     'Status at Cancellation': r.status?.replace('_', ' ') || '',
     'Cancelled': r.cancelled_at ? formatDate(r.cancelled_at) : '',
+    'Cancelled By': r.cancelled_by_name || '',
     ...auditExportColumns(r.audit),
   }))
 
