@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { hasuraQuery } from '@/lib/hasura/server'
+import { withArchiveAudit } from '@/lib/auditServer'
+import { auditExportColumns } from '@/lib/audit'
 import { PURCHASE_CANCELLATIONS_QUERY } from '@/lib/hasura/queries'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { ListingSummary } from '@/components/ListingSummary'
@@ -24,7 +26,7 @@ interface PurchaseCancellationRow {
 
 export default async function PurchaseCancellationsPage() {
   const result = await hasuraQuery(PURCHASE_CANCELLATIONS_QUERY)
-  const records: PurchaseCancellationRow[] = result.purchase_cancellations ?? []
+  const records = await withArchiveAudit((result.purchase_cancellations ?? []) as PurchaseCancellationRow[])
 
   const totalQuantity = records.reduce((s, r) => s + Number(r.total_quantity || 0), 0)
   const totalAmount = records.reduce((s, r) => s + Number(r.total_amount || 0), 0)
@@ -42,6 +44,7 @@ export default async function PurchaseCancellationsPage() {
       'Rate': qty > 0 ? amount / qty : '',
       'Amount': amount,
       'Cancelled': r.cancelled_at ? formatDate(r.cancelled_at) : '',
+      ...auditExportColumns(r.audit),
       'Purged': formatDate(r.purged_at),
     }
   })

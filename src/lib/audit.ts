@@ -66,6 +66,27 @@ export function normalizeAudit(type: ReferenceType, raw: RawAudit | null | undef
   }
 }
 
+/** Fields a cancellation archive copies from the original record (migration 183). */
+export type ArchiveRawAudit = {
+  original_created_at?: string | null
+  original_created_by?: string | null
+  original_updated_at?: string | null
+  original_updated_by?: string | null
+}
+
+/**
+ * Audit of an archived (cancelled / purged) record: the original's Created
+ * and its last saved edit. Archives made before migration 183 have none.
+ */
+export function normalizeArchiveAudit(raw: ArchiveRawAudit | null | undefined): AuditIds {
+  return normalizeAudit('purchase_bill', {
+    created_at: raw?.original_created_at ?? null,
+    created_by: raw?.original_created_by ?? null,
+    updated_at: raw?.original_updated_at ?? null,
+    updated_by: raw?.original_updated_by ?? null,
+  })
+}
+
 export function auditIdsOf(a: AuditIds): string[] {
   return [a.createdById, a.modifiedById].filter((x): x is string => !!x)
 }

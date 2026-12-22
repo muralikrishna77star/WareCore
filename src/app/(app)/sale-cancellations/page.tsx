@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { hasuraQuery } from '@/lib/hasura/server'
+import { withArchiveAudit } from '@/lib/auditServer'
+import { auditExportColumns } from '@/lib/audit'
 import { DISPATCH_CANCELLATIONS_QUERY } from '@/lib/hasura/queries'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { ListingSummary } from '@/components/ListingSummary'
@@ -25,12 +27,12 @@ interface DispatchCancellationRow {
 
 export default async function SaleCancellationsPage() {
   const result = await hasuraQuery(DISPATCH_CANCELLATIONS_QUERY)
-  const records: DispatchCancellationRow[] = result.dispatch_cancellations ?? []
+  const records = await withArchiveAudit((result.dispatch_cancellations ?? []) as DispatchCancellationRow[])
 
   const totalQuantity = records.reduce((s, r) => s + Number(r.total_quantity || 0), 0)
   const totalAmount = records.reduce((s, r) => s + Number(r.total_amount || 0), 0)
 
-  const exportRows = records.map((r: DispatchCancellationRow) => {
+  const exportRows = records.map((r) => {
     const qty = Number(r.total_quantity || 0)
     const amount = r.total_amount ? Number(r.total_amount) : 0
     return {
@@ -43,6 +45,7 @@ export default async function SaleCancellationsPage() {
       'Rate': qty > 0 && amount ? amount / qty : '',
       'Amount': amount || '',
       'Cancelled': r.cancelled_at ? formatDate(r.cancelled_at) : '',
+      ...auditExportColumns(r.audit),
       'Purged': formatDate(r.purged_at),
     }
   })

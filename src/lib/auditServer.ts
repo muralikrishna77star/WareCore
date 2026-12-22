@@ -11,7 +11,7 @@ import {
   SALE_RETURNS_AUDIT_LOOKUP_QUERY,
 } from '@/lib/hasura/queries'
 import type { ReferenceType } from '@/lib/reference'
-import { normalizeAudit, auditIdsOf, toAuditDisplay, type RawAudit, type AuditDisplay, type AuditIds } from '@/lib/audit'
+import { normalizeAudit, normalizeArchiveAudit, auditIdsOf, toAuditDisplay, type RawAudit, type ArchiveRawAudit, type AuditDisplay, type AuditIds } from '@/lib/audit'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -29,7 +29,21 @@ export async function loadUserNames(ids: Iterable<string | null | undefined>): P
  * fields (created_at, created_by, updated_at, updated_by …).
  */
 export async function withAudit<T extends object>(type: ReferenceType, rows: T[]): Promise<(T & { audit: AuditDisplay })[]> {
-  const ids = rows.map((r) => normalizeAudit(type, r as RawAudit))
+  return attach(rows, rows.map((r) => normalizeAudit(type, r as RawAudit)))
+}
+
+/** Same for cancellation archives, from their original_* columns (migration 183). */
+export async function withArchiveAudit<T extends object>(rows: T[]): Promise<(T & { audit: AuditDisplay })[]> {
+  return attach(rows, rows.map((r) => normalizeArchiveAudit(r as ArchiveRawAudit)))
+}
+
+/** Audit for one archived record. */
+export async function archiveAuditOf(raw: ArchiveRawAudit | null | undefined): Promise<AuditDisplay> {
+  const ids = normalizeArchiveAudit(raw)
+  return toAuditDisplay(ids, await loadUserNames(auditIdsOf(ids)))
+}
+
+async function attach<T extends object>(rows: T[], ids: AuditIds[]): Promise<(T & { audit: AuditDisplay })[]> {
   const names = await loadUserNames(ids.flatMap(auditIdsOf))
   return rows.map((r, i) => ({ ...r, audit: toAuditDisplay(ids[i], names) }))
 }

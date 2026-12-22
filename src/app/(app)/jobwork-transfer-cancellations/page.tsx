@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import { hasuraQuery } from '@/lib/hasura/server'
+import { withArchiveAudit } from '@/lib/auditServer'
+import { auditExportColumns } from '@/lib/audit'
 import { JOB_WORK_TRANSFER_CANCELLATIONS_QUERY } from '@/lib/hasura/queries'
 import { ExportExcelButton } from '@/components/ExportExcelButton'
 import { StatCard } from '@/components/StatCard'
@@ -25,7 +27,7 @@ interface JobWorkTransferCancellationRow {
 
 export default async function JobWorkTransferCancellationsPage() {
   const result = await hasuraQuery(JOB_WORK_TRANSFER_CANCELLATIONS_QUERY)
-  const records: JobWorkTransferCancellationRow[] = result.job_work_transfer_cancellations ?? []
+  const records = await withArchiveAudit((result.job_work_transfer_cancellations ?? []) as JobWorkTransferCancellationRow[])
 
   const exportRows = records.map((r) => ({
     'Transfer No.': r.transfer_number || '',
@@ -37,6 +39,7 @@ export default async function JobWorkTransferCancellationsPage() {
     'Rate': '',
     'Reason': r.reason || '',
     'Cancelled': r.cancelled_at ? formatDate(r.cancelled_at) : '',
+    ...auditExportColumns(r.audit),
   }))
 
   return (

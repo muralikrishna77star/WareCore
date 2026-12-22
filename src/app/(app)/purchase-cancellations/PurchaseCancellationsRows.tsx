@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { formatDate } from '@/lib/utils'
 import { useTableSort } from '@/lib/useTableSort'
 import { SortableTh } from '@/components/table/SortableTh'
+import { AuditCells } from '@/components/AuditCells'
+import { auditSortValues, type AuditDisplay } from '@/lib/audit'
 
 export type PurchaseCancellationRow = {
   id: string
@@ -16,6 +18,7 @@ export type PurchaseCancellationRow = {
   total_amount: number
   cancelled_at: string | null
   purged_at: string
+  audit?: AuditDisplay
 }
 
 export function PurchaseCancellationsRows({ records: allRecords }: { records: PurchaseCancellationRow[] }) {
@@ -29,6 +32,10 @@ export function PurchaseCancellationsRows({ records: allRecords }: { records: Pu
     amount: (r) => Number(r.total_amount || 0),
     cancelled: (r) => r.cancelled_at ?? '',
     purged: (r) => r.purged_at,
+    created_on: (r) => auditSortValues.created_on(r.audit),
+    created_by: (r) => auditSortValues.created_by(r.audit),
+    modified_on: (r) => auditSortValues.modified_on(r.audit),
+    modified_by: (r) => auditSortValues.modified_by(r.audit),
   })
 
   return (
@@ -44,6 +51,10 @@ export function PurchaseCancellationsRows({ records: allRecords }: { records: Pu
           <SortableTh label="Amount" sortKey="amount" activeKey={sortKey} dir={sortDir} onSort={toggleSort} align="right" className="!px-6 !text-[0.6875rem]" />
           <SortableTh label="Cancelled" sortKey="cancelled" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !text-[0.6875rem]" />
           <SortableTh label="Purged" sortKey="purged" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !text-[0.6875rem]" />
+          <SortableTh label="Created" sortKey="created_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !text-[0.6875rem]" />
+          <SortableTh label="Created By" sortKey="created_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !text-[0.6875rem]" />
+          <SortableTh label="Modified" sortKey="modified_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !text-[0.6875rem]" />
+          <SortableTh label="Modified By" sortKey="modified_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} className="!px-6 !text-[0.6875rem]" />
           <th className="px-6 py-3 text-[0.6875rem] font-medium text-gray-500 uppercase"></th>
         </tr>
       </thead>
@@ -61,6 +72,7 @@ export function PurchaseCancellationsRows({ records: allRecords }: { records: Pu
             </td>
             <td className="px-6 py-3 text-gray-500 text-[0.8125rem] whitespace-nowrap">{r.cancelled_at ? formatDate(r.cancelled_at) : '—'}</td>
             <td className="px-6 py-3 text-gray-500 text-[0.8125rem] whitespace-nowrap">{formatDate(r.purged_at)}</td>
+            <AuditCells audit={r.audit} />
             <td className="px-6 py-3">
               <Link href={`/purchase-cancellations/${r.id}`}
                 className="text-blue-600 hover:text-blue-800 text-[0.6875rem] font-medium whitespace-nowrap">

@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { formatDate } from '@/lib/utils'
 import { useTableSort } from '@/lib/useTableSort'
 import { SortableTh } from '@/components/table/SortableTh'
+import { AuditCells } from '@/components/AuditCells'
+import { auditSortValues, type AuditDisplay } from '@/lib/audit'
 import { VendorLink } from '@/components/ReportLinks'
 
 export type JobWorkCancellationRow = {
@@ -16,6 +18,7 @@ export type JobWorkCancellationRow = {
   vendor_id?: string | null
   status: string | null
   cancelled_at: string | null
+  audit?: AuditDisplay
 }
 
 export function JobWorkCancellationsRows({ records: allRecords }: { records: JobWorkCancellationRow[] }) {
@@ -27,6 +30,10 @@ export function JobWorkCancellationsRows({ records: allRecords }: { records: Job
     warehouse: (r) => r.warehouse_name ?? '',
     status: (r) => r.status ?? '',
     cancelled: (r) => r.cancelled_at ?? '',
+    created_on: (r) => auditSortValues.created_on(r.audit),
+    created_by: (r) => auditSortValues.created_by(r.audit),
+    modified_on: (r) => auditSortValues.modified_on(r.audit),
+    modified_by: (r) => auditSortValues.modified_by(r.audit),
   })
 
   return (
@@ -40,6 +47,10 @@ export function JobWorkCancellationsRows({ records: allRecords }: { records: Job
           <SortableTh label="Warehouse" sortKey="warehouse" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Status at Cancellation" sortKey="status" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <SortableTh label="Cancelled" sortKey="cancelled" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
+          <SortableTh label="Created" sortKey="created_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
+          <SortableTh label="Created By" sortKey="created_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
+          <SortableTh label="Modified" sortKey="modified_on" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
+          <SortableTh label="Modified By" sortKey="modified_by" activeKey={sortKey} dir={sortDir} onSort={toggleSort} />
           <th className="px-6 py-3 text-xs font-medium text-gray-500 uppercase"></th>
         </tr>
       </thead>
@@ -61,6 +72,7 @@ export function JobWorkCancellationsRows({ records: allRecords }: { records: Job
               </span>
             </td>
             <td className="px-6 py-3 text-gray-500 text-xs whitespace-nowrap">{r.cancelled_at ? formatDate(r.cancelled_at) : '—'}</td>
+            <AuditCells audit={r.audit} />
             <td className="px-6 py-3">
               <Link href={`/jobwork-cancellations/${r.id}`}
                 className="text-blue-600 hover:text-blue-800 text-xs font-medium whitespace-nowrap">

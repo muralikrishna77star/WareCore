@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { formatDate, formatCurrency } from '@/lib/utils'
 import { hasuraQuery } from '@/lib/hasura/server'
+import { archiveAuditOf } from '@/lib/auditServer'
+import { AuditFields } from '@/components/AuditCells'
 import { PURCHASE_CANCELLATION_BY_ID_QUERY } from '@/lib/hasura/queries'
 import { ItemLedgerLink, PurchaseLineLink } from '@/components/ReportLinks'
 
@@ -38,6 +40,7 @@ export default async function PurchaseCancellationDetailPage({ params }: { param
   const { id } = await params
   const result = await hasuraQuery(PURCHASE_CANCELLATION_BY_ID_QUERY, { id })
   const record: PurchaseCancellationDetail | null = result.purchase_cancellations_by_pk
+  const audit = await archiveAuditOf(result.purchase_cancellations_by_pk)
   if (!record) notFound()
 
   const items = record.purchase_cancellation_items ?? []
@@ -76,6 +79,7 @@ export default async function PurchaseCancellationDetailPage({ params }: { param
             <p className="text-[0.8125rem] font-medium text-gray-700 mt-1">{record.cancelled_at ? formatDate(record.cancelled_at) : '—'}</p></div>
           <div><p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Purged On</p>
             <p className="text-[0.8125rem] font-medium text-gray-700 mt-1">{formatDate(record.purged_at)}</p></div>
+          <AuditFields audit={audit} labelClassName="text-[0.6875rem] text-gray-500 uppercase tracking-wide" valueClassName="text-[0.8125rem] font-medium text-gray-700 mt-1" />
           {record.cancelled_notes && (
             <div className="col-span-2 md:col-span-3">
               <p className="text-[0.6875rem] text-gray-500 uppercase tracking-wide">Cancellation Reason</p>

@@ -1768,6 +1768,7 @@ export const PURCHASE_CANCELLATIONS_QUERY = `
       company_name warehouse_name supplier_name
       total_quantity total_amount
       cancelled_at cancelled_notes purged_at
+      original_created_at original_created_by original_updated_at original_updated_by
     }
   }
 `
@@ -1779,6 +1780,7 @@ export const PURCHASE_CANCELLATION_BY_ID_QUERY = `
       company_name warehouse_name supplier_name
       total_quantity total_amount
       cancelled_at cancelled_notes purged_at
+      original_created_at original_created_by original_updated_at original_updated_by
       purchase_cancellation_items(order_by: {id: asc}) {
         id purchase_line_id item_master_id item_name material_type_name size_label
         quantity rate amount notes
@@ -2202,6 +2204,7 @@ export const DISPATCH_CANCELLATIONS_QUERY = `
       company_name warehouse_name customer_name
       total_quantity total_amount
       cancelled_at cancelled_notes purged_at
+      original_created_at original_created_by original_updated_at original_updated_by
     }
   }
 `
@@ -2214,6 +2217,7 @@ export const DISPATCH_CANCELLATION_BY_ID_QUERY = `
       vehicle_number sale_ref_id
       total_quantity total_amount
       cancelled_at cancelled_notes purged_at
+      original_created_at original_created_by original_updated_at original_updated_by
       dispatch_cancellation_items(order_by: {id: asc}) {
         id sale_line_id item_master_id item_name material_type_name size_label
         quantity rate amount notes
@@ -2227,6 +2231,7 @@ export const DISPATCH_CANCELLATION_BY_ID_QUERY = `
 export const JOB_WORK_CANCELLATIONS_QUERY = `
   query GetJobWorkCancellations {
     job_work_cancellations(order_by: {cancelled_at: desc}) {
+      original_created_at original_created_by original_updated_at original_updated_by
       id reference_number dispatch_date
       company_name warehouse_name vendor_name vendor_id
       status cancelled_at cancelled_notes
@@ -2241,6 +2246,7 @@ export const JOB_WORK_CANCELLATION_BY_ID_QUERY = `
       company_name warehouse_name vendor_name vendor_id
       work_description notes status
       cancelled_at cancelled_notes
+      original_created_at original_created_by original_updated_at original_updated_by
       job_work_cancellation_items(order_by: {id: asc}) {
         id item_master_id item_name material_type_name size_label
         quantity_sent quantity_received unit
